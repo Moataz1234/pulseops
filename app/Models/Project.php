@@ -63,6 +63,14 @@ class Project extends Model
     }
 
     /**
+     * Get the error issues belonging to the project.
+     */
+    public function errorIssues(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ErrorIssue::class);
+    }
+
+    /**
      * Retrieve the model for a bound value (supports both ULID and slug).
      *
      * @param  mixed  $value

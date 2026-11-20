@@ -5,6 +5,7 @@ import ApiKeyRevealModal from "@/Components/PulseOps/ApiKeyRevealModal";
 import RotateKeyModal from "@/Components/PulseOps/RotateKeyModal";
 import {
     ArrowLeft,
+    ArrowRight,
     Key,
     Shield,
     Copy,
@@ -99,6 +100,11 @@ export default function Show({ auth, project }) {
     const projectsIndexUrl =
         typeof route === "function" ? route("projects.index") : "/projects";
 
+    const errorsIndexUrl =
+        typeof route === "function" && project?.id
+            ? route("projects.errors.index", project.id)
+            : `/projects/${project?.id || ""}/errors`;
+
     return (
         <AuthenticatedLayout
             header={
@@ -127,6 +133,14 @@ export default function Show({ auth, project }) {
                     </div>
 
                     <div className="flex items-center gap-3">
+                        <Link
+                            href={errorsIndexUrl}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-600 dark:hover:bg-blue-500"
+                        >
+                            <Bug size={14} />
+                            <span>View Errors</span>
+                        </Link>
+
                         <button
                             type="button"
                             onClick={() => setIsRotateModalOpen(true)}
@@ -286,30 +300,35 @@ export default function Show({ auth, project }) {
                         </div>
 
                         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                            {/* Error Tracking Placeholder */}
-                            <div className="relative rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-gray-700 dark:bg-gray-800">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
-                                        <Bug size={20} />
+                            {/* Error Tracking Module */}
+                            <div className="relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs transition-all hover:border-slate-300 dark:border-gray-700 dark:bg-gray-800">
+                                <div>
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
+                                            <Bug size={20} />
+                                        </div>
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                                            Active
+                                        </span>
                                     </div>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-gray-700 dark:text-gray-300">
-                                        <Clock size={12} />
-                                        Phase 2
-                                    </span>
+
+                                    <h4 className="mt-4 text-base font-semibold text-slate-900 dark:text-gray-100">
+                                        Error Tracking
+                                    </h4>
+
+                                    <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-gray-400">
+                                        Capture unhandled exceptions, stack traces, and request context. Manage grouped issues and review occurrences.
+                                    </p>
                                 </div>
 
-                                <h4 className="mt-4 text-base font-semibold text-slate-900 dark:text-gray-100">
-                                    Error Tracking
-                                </h4>
-
-                                <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-gray-400">
-                                    Capture unhandled exceptions, stack traces, request context, and trigger instant developer notifications.
-                                </p>
-
-                                <div className="mt-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3.5 text-center dark:border-gray-700 dark:bg-gray-900/40">
-                                    <span className="text-xs font-medium text-slate-500 dark:text-gray-400">
-                                        Module not yet implemented
-                                    </span>
+                                <div className="mt-6 border-t border-slate-100 pt-4 dark:border-gray-700">
+                                    <Link
+                                        href={errorsIndexUrl}
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:hover:bg-slate-600"
+                                    >
+                                        <span>View Errors</span>
+                                        <ArrowRight size={14} />
+                                    </Link>
                                 </div>
                             </div>
 

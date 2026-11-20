@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ErrorIssueController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::post('/projects/{project}/rotate-key', [ProjectController::class, 'rotateKey'])->name('projects.rotate-key');
     Route::post('/projects/{project}/consume-key', [ProjectController::class, 'consumeKey'])->name('projects.consume-key');
+
+    Route::get('/projects/{project}/errors', [ErrorIssueController::class, 'index'])->name('projects.errors.index');
+    Route::get('/projects/{project}/errors/{issue}', [ErrorIssueController::class, 'show'])->name('projects.errors.show');
 });
 
 require __DIR__.'/auth.php';
