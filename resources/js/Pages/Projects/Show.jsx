@@ -105,6 +105,11 @@ export default function Show({ auth, project }) {
             ? route("projects.errors.index", project.id)
             : `/projects/${project?.id || ""}/errors`;
 
+    const monitorsIndexUrl =
+        typeof route === "function" && project?.id
+            ? route("projects.monitors.index", project.id)
+            : `/projects/${project?.id || ""}/monitors`;
+
     return (
         <AuthenticatedLayout
             header={
@@ -132,13 +137,21 @@ export default function Show({ auth, project }) {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                         <Link
                             href={errorsIndexUrl}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-600 dark:hover:bg-blue-500"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
                         >
-                            <Bug size={14} />
+                            <Bug size={14} className="text-rose-500" />
                             <span>View Errors</span>
+                        </Link>
+
+                        <Link
+                            href={monitorsIndexUrl}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                        >
+                            <Activity size={14} className="text-blue-500" />
+                            <span>View Monitors</span>
                         </Link>
 
                         <button
@@ -332,30 +345,35 @@ export default function Show({ auth, project }) {
                                 </div>
                             </div>
 
-                            {/* Uptime Monitoring Placeholder */}
-                            <div className="relative rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs dark:border-gray-700 dark:bg-gray-800">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-                                        <Activity size={20} />
+                            {/* Uptime Monitoring Module */}
+                            <div className="relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs transition-all hover:border-slate-300 dark:border-gray-700 dark:bg-gray-800">
+                                <div>
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                                            <Activity size={20} />
+                                        </div>
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                                            Active
+                                        </span>
                                     </div>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-gray-700 dark:text-gray-300">
-                                        <Clock size={12} />
-                                        Phase 3
-                                    </span>
+
+                                    <h4 className="mt-4 text-base font-semibold text-slate-900 dark:text-gray-100">
+                                        Uptime Monitoring
+                                    </h4>
+
+                                    <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-gray-400">
+                                        Automated HTTP and endpoint uptime monitoring with latency tracking and status verification.
+                                    </p>
                                 </div>
 
-                                <h4 className="mt-4 text-base font-semibold text-slate-900 dark:text-gray-100">
-                                    Uptime Monitoring
-                                </h4>
-
-                                <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-gray-400">
-                                    Multi-region ping monitors, HTTP endpoint assertions, SSL expiration tracking, and latency graphs.
-                                </p>
-
-                                <div className="mt-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-3.5 text-center dark:border-gray-700 dark:bg-gray-900/40">
-                                    <span className="text-xs font-medium text-slate-500 dark:text-gray-400">
-                                        Module not yet implemented
-                                    </span>
+                                <div className="mt-6 border-t border-slate-100 pt-4 dark:border-gray-700">
+                                    <Link
+                                        href={monitorsIndexUrl}
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-slate-700 dark:hover:bg-slate-600"
+                                    >
+                                        <span>View Monitors</span>
+                                        <ArrowRight size={14} />
+                                    </Link>
                                 </div>
                             </div>
 

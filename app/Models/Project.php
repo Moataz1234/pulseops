@@ -71,6 +71,14 @@ class Project extends Model
     }
 
     /**
+     * Get the uptime monitors belonging to the project.
+     */
+    public function monitors(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Monitor::class);
+    }
+
+    /**
      * Retrieve the model for a bound value (supports both ULID and slug).
      *
      * @param  mixed  $value
