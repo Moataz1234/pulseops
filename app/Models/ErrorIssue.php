@@ -67,4 +67,13 @@ class ErrorIssue extends Model
     {
         return $this->hasMany(ErrorEvent::class);
     }
+
+    /**
+     * Get the incident source records for this error issue.
+     */
+    public function incidentSources(): HasMany
+    {
+        return $this->hasMany(IncidentSource::class, 'source_id')
+            ->where('source_type', IncidentSource::TYPE_ERROR_ISSUE);
+    }
 }

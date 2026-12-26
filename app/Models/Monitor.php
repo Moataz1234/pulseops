@@ -82,4 +82,13 @@ class Monitor extends Model
     {
         return $this->hasMany(MonitorCheck::class);
     }
+
+    /**
+     * Get the incident source records for this monitor.
+     */
+    public function incidentSources(): HasMany
+    {
+        return $this->hasMany(IncidentSource::class, 'source_id')
+            ->where('source_type', IncidentSource::TYPE_MONITOR);
+    }
 }

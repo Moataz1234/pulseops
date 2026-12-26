@@ -1,11 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { router } from "@inertiajs/react";
+import { useFormProtection } from "@/Hooks/useRealtimeReload";
 import { KeyRound, Copy, Check, AlertTriangle, ShieldCheck } from "lucide-react";
 
 export default function ApiKeyRevealModal({ apiKey, projectId, open, onClose }) {
     const [copied, setCopied] = useState(false);
     const [acknowledged, setAcknowledged] = useState(false);
     const [consuming, setConsuming] = useState(false);
+
+    useFormProtection(Boolean((open && apiKey) || consuming));
 
     const dialogRef = useRef(null);
     const copyButtonRef = useRef(null);

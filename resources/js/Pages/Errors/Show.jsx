@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import ErrorStatusBadge from "@/Components/PulseOps/Errors/ErrorStatusBadge";
 import ErrorEventCard from "@/Components/PulseOps/Errors/ErrorEventCard";
+import { useRealtimeReload } from "@/Hooks/useRealtimeReload";
 import { normalizeEvents } from "@/Components/PulseOps/Errors/dataAdapter";
 import {
     ArrowLeft,
@@ -17,12 +18,25 @@ import {
 } from "lucide-react";
 
 export default function Show({ auth, project, issue, events = [] }) {
+    const userId = auth?.user?.id || usePage().props.auth?.user?.id || null;
+    const projectId = project?.id || "";
+    const issueId = issue?.id || "";
+
+    useRealtimeReload({
+        userId,
+        channel: projectId ? `project.${projectId}` : null,
+        event: ".errors.updated",
+        only: ["issue", "events"],
+        shouldReload: (payload) => !payload?.issue_id || String(payload.issue_id) === String(issueId),
+        debounceMs: 1200,
+        maxWaitMs: 5000,
+    });
+
     const [copiedClass, setCopiedClass] = useState(false);
     const [copiedFile, setCopiedFile] = useState(false);
 
     const normalizedEventsList = useMemo(() => normalizeEvents(events), [events]);
 
-    const projectId = project?.id || "";
     const projectName = project?.name || "Project";
 
     const errorsIndexUrl =

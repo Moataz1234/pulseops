@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { router } from "@inertiajs/react";
+import { useFormProtection } from "@/Hooks/useRealtimeReload";
 import { RefreshCw, AlertTriangle, X, Loader2 } from "lucide-react";
 
 export default function RotateKeyModal({ projectId, open, onClose }) {
     const [processing, setProcessing] = useState(false);
+
+    useFormProtection(Boolean(open || processing));
     const dialogRef = useRef(null);
     const cancelButtonRef = useRef(null);
     const previouslyFocusedElementRef = useRef(null);

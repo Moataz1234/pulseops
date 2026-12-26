@@ -1,9 +1,13 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ErrorIssueController;
+use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MonitorController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectNotificationSettingsController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -17,9 +21,9 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -42,6 +46,21 @@ Route::middleware('auth')->group(function () {
     Route::put('/projects/{project}/monitors/{monitor}', [MonitorController::class, 'update'])->name('projects.monitors.update');
     Route::post('/projects/{project}/monitors/{monitor}/pause', [MonitorController::class, 'pause'])->name('projects.monitors.pause');
     Route::post('/projects/{project}/monitors/{monitor}/resume', [MonitorController::class, 'resume'])->name('projects.monitors.resume');
+
+    // Incidents
+    Route::get('/projects/{project}/incidents', [IncidentController::class, 'index'])->name('projects.incidents.index');
+    Route::get('/projects/{project}/incidents/{incident}', [IncidentController::class, 'show'])->name('projects.incidents.show');
+    Route::post('/projects/{project}/incidents/{incident}/acknowledge', [IncidentController::class, 'acknowledge'])->name('projects.incidents.acknowledge');
+    Route::post('/projects/{project}/incidents/{incident}/resolve', [IncidentController::class, 'resolve'])->name('projects.incidents.resolve');
+    Route::post('/projects/{project}/incidents/{incident}/notes', [IncidentController::class, 'storeNote'])->name('projects.incidents.notes.store');
+
+    // Notifications & Project Alert Settings
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+
+    Route::get('/projects/{project}/notifications/settings', [ProjectNotificationSettingsController::class, 'show'])->name('projects.notifications.settings');
+    Route::put('/projects/{project}/notifications/settings', [ProjectNotificationSettingsController::class, 'update'])->name('projects.notifications.settings.update');
 });
 
 require __DIR__.'/auth.php';

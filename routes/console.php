@@ -9,3 +9,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('monitors:check-due')->everyMinute()->withoutOverlapping();
+Schedule::command('notifications:process-pending')->everyMinute()->withoutOverlapping();
+Schedule::command('pulseops:prune --execute')
+    ->dailyAt('03:15')
+    ->timezone('UTC')
+    ->when(static fn (): bool => config('retention.enabled') === true)
+    ->withoutOverlapping(30);

@@ -96,6 +96,7 @@ class IngestController extends Controller
         // 7. Recursive Sensitive Data Scrubbing BEFORE Queuing
         $scrubbedPayload = $scrubber->scrub($validated);
         $scrubbedPayload['event_id'] = $eventId;
+        $scrubbedPayload['ingested_at'] = now()->toIso8601String();
 
         // 8. Dispatch Async Job to Database Queue
         ProcessIngestedErrorJob::dispatch($project->id, $scrubbedPayload);

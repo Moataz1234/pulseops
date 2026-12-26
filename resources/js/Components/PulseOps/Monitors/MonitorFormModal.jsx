@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useForm } from "@inertiajs/react";
+import { useFormProtection } from "@/Hooks/useRealtimeReload";
 import { X, Activity, Loader2 } from "lucide-react";
 
 export default function MonitorFormModal({
@@ -16,7 +17,7 @@ export default function MonitorFormModal({
     const monitorId = monitor?.id || null;
     const isEdit = Boolean(monitor && monitorId);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } =
+    const { data, setData, post, put, processing, errors, isDirty, reset, clearErrors } =
         useForm({
             name: monitor?.name || "",
             url: monitor?.url || "",
@@ -24,6 +25,8 @@ export default function MonitorFormModal({
             interval_minutes: monitor?.interval_minutes || 5,
             timeout_seconds: monitor?.timeout_seconds || 10,
         });
+
+    useFormProtection(Boolean(open || isDirty || processing));
 
     const dialogRef = useRef(null);
     const nameInputRef = useRef(null);

@@ -38,7 +38,18 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'notifications' => [
+                'unread_count' => function () use ($request) {
+                    $user = $request->user();
+                    if (! $user) {
+                        return 0;
+                    }
+
+                    return $user->unreadNotifications()->count();
+                },
+            ],
             'flash' => [
+                'success' => fn () => $request->session()->get('success'),
                 'newApiKey' => function () use ($request) {
                     $data = $request->session()->get('newApiKey');
                     if (! $data || ! is_array($data) || ! isset($data['project_id'], $data['key'])) {

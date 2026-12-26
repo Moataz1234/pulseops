@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\Realtime\MonitoringUpdated;
 use App\Http\Requests\Monitors\StoreMonitorRequest;
 use App\Http\Requests\Monitors\UpdateMonitorRequest;
 use App\Models\Monitor;
 use App\Models\Project;
+use App\Services\Realtime\RealtimeBroadcaster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -68,6 +70,19 @@ class MonitorController extends Controller
             'is_active' => true,
             'next_check_at' => now(),
         ]);
+
+        app(RealtimeBroadcaster::class)->broadcastProjectChange(
+            ownerUserId: (int) $project->user_id,
+            projectId: (string) $project->id,
+            isUrgentDashboardChange: true,
+            projectEvent: new MonitoringUpdated(
+                projectId: (string) $project->id,
+                monitorId: (string) $monitor->id,
+                action: 'created',
+                status: 'pending',
+                statusChanged: true,
+            )
+        );
 
         return redirect()->route('projects.monitors.show', [$project, $monitor]);
     }
@@ -157,6 +172,19 @@ class MonitorController extends Controller
 
         $monitor->update($updateData);
 
+        app(RealtimeBroadcaster::class)->broadcastProjectChange(
+            ownerUserId: (int) $project->user_id,
+            projectId: (string) $project->id,
+            isUrgentDashboardChange: false,
+            projectEvent: new MonitoringUpdated(
+                projectId: (string) $project->id,
+                monitorId: (string) $monitor->id,
+                action: 'updated',
+                status: (string) $monitor->status,
+                statusChanged: false,
+            )
+        );
+
         return redirect()->route('projects.monitors.show', [$project, $monitor]);
     }
 
@@ -171,12 +199,29 @@ class MonitorController extends Controller
 
         Gate::authorize('pause', $monitor);
 
+        $wasAlreadyPaused = $monitor->status === 'paused' && ! $monitor->is_active;
+
         $monitor->update([
             'status' => 'paused',
             'is_active' => false,
             'next_check_at' => null,
             'claimed_at' => null,
         ]);
+
+        if (! $wasAlreadyPaused) {
+            app(RealtimeBroadcaster::class)->broadcastProjectChange(
+                ownerUserId: (int) $project->user_id,
+                projectId: (string) $project->id,
+                isUrgentDashboardChange: true,
+                projectEvent: new MonitoringUpdated(
+                    projectId: (string) $project->id,
+                    monitorId: (string) $monitor->id,
+                    action: 'paused',
+                    status: 'paused',
+                    statusChanged: true,
+                )
+            );
+        }
 
         return redirect()->route('projects.monitors.show', [$project, $monitor]);
     }
@@ -192,12 +237,29 @@ class MonitorController extends Controller
 
         Gate::authorize('resume', $monitor);
 
+        $wasAlreadyActive = $monitor->is_active && $monitor->status !== 'paused';
+
         $monitor->update([
             'status' => 'pending', // Resume sets status to pending until a real check confirms availability
             'is_active' => true,
             'next_check_at' => now(),
             'claimed_at' => null,
         ]);
+
+        if (! $wasAlreadyActive) {
+            app(RealtimeBroadcaster::class)->broadcastProjectChange(
+                ownerUserId: (int) $project->user_id,
+                projectId: (string) $project->id,
+                isUrgentDashboardChange: true,
+                projectEvent: new MonitoringUpdated(
+                    projectId: (string) $project->id,
+                    monitorId: (string) $monitor->id,
+                    action: 'resumed',
+                    status: 'pending',
+                    statusChanged: true,
+                )
+            );
+        }
 
         return redirect()->route('projects.monitors.show', [$project, $monitor]);
     }

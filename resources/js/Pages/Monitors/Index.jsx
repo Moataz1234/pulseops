@@ -1,16 +1,30 @@
 import { useState, useMemo } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import MonitorCard from "@/Components/PulseOps/Monitors/MonitorCard";
 import MonitorEmptyState from "@/Components/PulseOps/Monitors/MonitorEmptyState";
 import MonitorFormModal from "@/Components/PulseOps/Monitors/MonitorFormModal";
+import { useRealtimeReload } from "@/Hooks/useRealtimeReload";
 import { normalizeMonitors, isPaginated, getPaginationMetadata } from "@/Components/PulseOps/Monitors/dataAdapter";
 import { ArrowLeft, Plus, Search, Activity, CheckCircle2, AlertTriangle, XCircle, PauseCircle, Clock, X } from "lucide-react";
 
 export default function Index({ auth, project, monitors = [] }) {
+    const userId = auth?.user?.id || usePage().props.auth?.user?.id || null;
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
+
+    const projectId = project?.id || "";
+
+    useRealtimeReload({
+        userId,
+        channel: projectId ? `project.${projectId}` : null,
+        event: ".monitors.updated",
+        only: ["monitors"],
+        debounceMs: 1000,
+        maxWaitMs: 4500,
+        pauseReload: isCreateModalOpen,
+    });
 
     const normalizedMonitorsList = useMemo(() => normalizeMonitors(monitors), [monitors]);
     const paginated = useMemo(() => isPaginated(monitors), [monitors]);
@@ -57,7 +71,6 @@ export default function Index({ auth, project, monitors = [] }) {
         setStatusFilter("all");
     };
 
-    const projectId = project?.id || "";
     const projectName = project?.name || "Project";
 
     const projectShowUrl =

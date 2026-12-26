@@ -2,8 +2,11 @@
 
 namespace App\Jobs;
 
+use App\Events\Realtime\MonitoringUpdated;
 use App\Models\Monitor;
+use App\Services\Incidents\IncidentCorrelationService;
 use App\Services\Monitoring\SecureHttpMonitorExecutor;
+use App\Services\Realtime\RealtimeBroadcaster;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -43,8 +46,12 @@ class CheckMonitorJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(SecureHttpMonitorExecutor $executor): void
-    {
+    public function handle(
+        SecureHttpMonitorExecutor $executor,
+        ?IncidentCorrelationService $correlationService = null
+    ): void {
+        $correlationService ??= app(IncidentCorrelationService::class);
+
         // 1. Preflight check: Verify monitor exists and is still active
         $monitor = Monitor::find($this->monitorId);
         if (! $monitor || ! $monitor->is_active || $monitor->status === 'paused') {
@@ -65,7 +72,7 @@ class CheckMonitorJob implements ShouldQueue
         );
 
         // 3. Persist check and update monitor state machine atomically
-        DB::transaction(function () use ($monitor, $result, $startedAt) {
+        DB::transaction(function () use ($monitor, $result, $startedAt, $correlationService) {
             $fresh = Monitor::lockForUpdate()->find($monitor->id);
 
             // Re-verify monitor was not paused, deactivated, or deleted while check was in-flight
@@ -79,8 +86,10 @@ class CheckMonitorJob implements ShouldQueue
                 return;
             }
 
+            $previousStatus = $fresh->status;
+
             // Record check record in monitor_checks
-            $fresh->checks()->create([
+            $check = $fresh->checks()->create([
                 'status_code' => $result->statusCode,
                 'response_time_ms' => $result->responseTimeMs,
                 'is_up' => $result->isUp,
@@ -118,7 +127,54 @@ class CheckMonitorJob implements ShouldQueue
             }
 
             $fresh->update($updateData);
-        });
+
+            // 4. Incident correlation inside the same transaction (Monitor -> Incident -> IncidentSource)
+            $project = $fresh->project;
+            if (! $project) {
+                return;
+            }
+
+            if ($result->isUp) {
+                $correlationService->handleMonitorRecovered(
+                    $project,
+                    $fresh,
+                    (string) $check->id,
+                    $startedAt
+                );
+            } elseif ($newStatus === 'down') {
+                if ($previousStatus !== 'down') {
+                    $correlationService->handleMonitorDown(
+                        $project,
+                        $fresh,
+                        (string) $check->id,
+                        $result->errorMessage,
+                        $result->statusCode,
+                        $startedAt
+                    );
+                } else {
+                    $correlationService->handleMonitorStillDown(
+                        $project,
+                        $fresh,
+                        $startedAt
+                    );
+                }
+            }
+
+            // 5. After-commit realtime broadcast (urgent only when monitor status transitions)
+            $statusChanged = $previousStatus !== $newStatus;
+            app(RealtimeBroadcaster::class)->broadcastProjectChange(
+                ownerUserId: (int) $project->user_id,
+                projectId: (string) $project->id,
+                isUrgentDashboardChange: $statusChanged,
+                projectEvent: new MonitoringUpdated(
+                    projectId: (string) $project->id,
+                    monitorId: (string) $fresh->id,
+                    action: 'check_completed',
+                    status: $newStatus,
+                    statusChanged: $statusChanged,
+                )
+            );
+        }, 3);
     }
 
     /**

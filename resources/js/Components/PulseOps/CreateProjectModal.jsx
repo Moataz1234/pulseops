@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
 import { useForm } from "@inertiajs/react";
+import { useFormProtection } from "@/Hooks/useRealtimeReload";
 import { X, FolderPlus, Loader2 } from "lucide-react";
 
 export default function CreateProjectModal({ open, onClose }) {
-    const { data, setData, post, processing, errors, reset, clearErrors } =
+    const { data, setData, post, processing, errors, isDirty, reset, clearErrors } =
         useForm({
             name: "",
             slug: "",
         });
+
+    useFormProtection(Boolean(open || isDirty || processing));
 
     const dialogRef = useRef(null);
     const nameInputRef = useRef(null);

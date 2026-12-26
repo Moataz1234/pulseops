@@ -31,6 +31,7 @@ class ErrorEvent extends Model
         'user_context',
         'environment',
         'occurred_at',
+        'ingested_at',
     ];
 
     /**
@@ -45,6 +46,7 @@ class ErrorEvent extends Model
             'request_data' => 'array',
             'user_context' => 'array',
             'occurred_at' => 'datetime',
+            'ingested_at' => 'datetime',
         ];
     }
 

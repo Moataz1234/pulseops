@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import MonitorStatusBadge from "@/Components/PulseOps/Monitors/MonitorStatusBadge";
 import MonitorCheckHistory from "@/Components/PulseOps/Monitors/MonitorCheckHistory";
 import MonitorFormModal from "@/Components/PulseOps/Monitors/MonitorFormModal";
+import { useRealtimeReload } from "@/Hooks/useRealtimeReload";
 import {
     ArrowLeft,
     Globe,
@@ -21,12 +22,24 @@ import {
 } from "lucide-react";
 
 export default function Show({ auth, project, monitor, checks = [] }) {
+    const userId = auth?.user?.id || usePage().props.auth?.user?.id || null;
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isActionProcessing, setIsActionProcessing] = useState(false);
 
     const projectId = project?.id || "";
     const monitorId = monitor?.id || "";
     const projectName = project?.name || "Project";
+
+    useRealtimeReload({
+        userId,
+        channel: projectId ? `project.${projectId}` : null,
+        event: ".monitors.updated",
+        only: ["monitor", "checks"],
+        shouldReload: (payload) => !payload?.monitor_id || String(payload.monitor_id) === String(monitorId),
+        debounceMs: 1000,
+        maxWaitMs: 4500,
+        pauseReload: isEditModalOpen || isActionProcessing,
+    });
 
     const monitorsIndexUrl =
         typeof route === "function" && route().has?.("projects.monitors.index") && projectId

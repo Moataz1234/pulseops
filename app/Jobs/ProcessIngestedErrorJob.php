@@ -2,9 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Events\Realtime\ErrorTrackingUpdated;
 use App\Models\ErrorEvent;
 use App\Models\ErrorIssue;
 use App\Models\Project;
+use App\Services\Incidents\IncidentCorrelationService;
+use App\Services\Realtime\RealtimeBroadcaster;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,8 +48,10 @@ class ProcessIngestedErrorJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(): void
+    public function handle(?IncidentCorrelationService $correlationService = null): void
     {
+        $correlationService ??= app(IncidentCorrelationService::class);
+
         $project = Project::find($this->projectId);
         if (! $project) {
             return;
@@ -74,43 +79,78 @@ class ProcessIngestedErrorJob implements ShouldQueue
             ? Carbon::parse($this->payload['occurred_at'])
             : now();
 
+        // Trusted server-side ingestion timestamp (null for legacy queued jobs)
+        $ingestedAt = isset($this->payload['ingested_at']) && is_string($this->payload['ingested_at'])
+            ? Carbon::parse($this->payload['ingested_at'])
+            : null;
+
         // Deterministic fingerprint
         $fingerprint = hash('sha256', $this->projectId . '|' . $exceptionClass . '|' . ($file ?? '') . '|' . ($line ?? 0));
 
-        DB::transaction(function () use (
-            $project,
-            $fingerprint,
-            $exceptionClass,
-            $message,
-            $file,
-            $line,
-            $occurredAt,
-            $eventId,
-            $stackTrace,
-            $requestData,
-            $userContext,
-            $environment
-        ) {
-            $issue = $this->findOrUpsertIssue(
-                $project->id,
+        try {
+            DB::transaction(function () use (
+                $project,
+                $correlationService,
                 $fingerprint,
                 $exceptionClass,
                 $message,
                 $file,
                 $line,
-                $occurredAt
-            );
+                $occurredAt,
+                $ingestedAt,
+                $eventId,
+                $stackTrace,
+                $requestData,
+                $userContext,
+                $environment
+            ) {
+                $issue = $this->findOrUpsertIssue(
+                    $project->id,
+                    $fingerprint,
+                    $exceptionClass,
+                    $message,
+                    $file,
+                    $line,
+                    $occurredAt
+                );
 
-            ErrorEvent::create([
-                'id' => $eventId,
-                'error_issue_id' => $issue->id,
-                'stack_trace' => $stackTrace,
-                'request_data' => $requestData,
-                'user_context' => $userContext,
-                'environment' => $environment,
-                'occurred_at' => $occurredAt,
-            ]);
-        });
+                ErrorEvent::create([
+                    'id' => $eventId,
+                    'error_issue_id' => $issue->id,
+                    'stack_trace' => $stackTrace,
+                    'request_data' => $requestData,
+                    'user_context' => $userContext,
+                    'environment' => $environment,
+                    'occurred_at' => $occurredAt,
+                    'ingested_at' => $ingestedAt,
+                ]);
+
+                // Evaluate rolling 60-second spike window only when trusted server ingested_at is present
+                if ($ingestedAt !== null) {
+                    $correlationService->handleExceptionSpike($project, $issue, now());
+                }
+
+                // After-commit realtime invalidation (urgent only for new/reopened issues; routine preserves 45s cache)
+                $isUrgent = $issue->wasRecentlyCreated || $issue->wasChanged('status');
+                app(RealtimeBroadcaster::class)->broadcastProjectChange(
+                    ownerUserId: (int) $project->user_id,
+                    projectId: (string) $project->id,
+                    isUrgentDashboardChange: $isUrgent,
+                    projectEvent: new ErrorTrackingUpdated(
+                        projectId: (string) $project->id,
+                        issueId: (string) $issue->id,
+                        action: 'event_ingested',
+                    )
+                );
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            // Transaction rolled back cleanly; if this event_id was persisted by a concurrent worker, exit idempotently
+            if (ErrorEvent::where('id', $eventId)->exists()) {
+                return;
+            }
+
+            throw $e;
+        }
     }
 
     /**
@@ -125,10 +165,14 @@ class ProcessIngestedErrorJob implements ShouldQueue
         ?int $line,
         Carbon $occurredAt
     ): ErrorIssue {
-        try {
-            // First attempt to find existing issue with a shared/update lock
-            $issue = ErrorIssue::where('project_id', $projectId)
-                ->where('fingerprint', $fingerprint)
+        // Non-locking lookup avoids InnoDB missing-row gap locks on (project_id, fingerprint)
+        // that cause insert-intention deadlocks when multiple workers create the same issue.
+        $existingId = ErrorIssue::where('project_id', $projectId)
+            ->where('fingerprint', $fingerprint)
+            ->value('id');
+
+        if ($existingId !== null) {
+            $issue = ErrorIssue::where('id', $existingId)
                 ->lockForUpdate()
                 ->first();
 
@@ -145,8 +189,10 @@ class ProcessIngestedErrorJob implements ShouldQueue
 
                 return $issue;
             }
+        }
 
-            // Create new issue if not found
+        try {
+            // Insert directly without a prior missing-row FOR UPDATE gap lock
             return ErrorIssue::create([
                 'project_id' => $projectId,
                 'fingerprint' => $fingerprint,
@@ -160,7 +206,7 @@ class ProcessIngestedErrorJob implements ShouldQueue
                 'last_seen_at' => $occurredAt,
             ]);
         } catch (UniqueConstraintViolationException) {
-            // In case of concurrent race condition, recover gracefully by querying the winning record
+            // Another concurrent worker won the insert race; lock the existing winning row
             $issue = ErrorIssue::where('project_id', $projectId)
                 ->where('fingerprint', $fingerprint)
                 ->lockForUpdate()

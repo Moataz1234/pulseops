@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
 import { useForm } from '@inertiajs/react';
 import { useRef } from 'react';
+import { useFormProtection } from '@/Hooks/useRealtimeReload';
 
 export default function UpdatePasswordForm({ className = '' }) {
     const passwordInput = useRef();
@@ -17,12 +18,15 @@ export default function UpdatePasswordForm({ className = '' }) {
         put,
         reset,
         processing,
+        isDirty,
         recentlySuccessful,
     } = useForm({
         current_password: '',
         password: '',
         password_confirmation: '',
     });
+
+    useFormProtection(Boolean(isDirty || processing));
 
     const updatePassword = (e) => {
         e.preventDefault();

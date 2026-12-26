@@ -1,14 +1,27 @@
 import { useState, useMemo } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import ErrorSummaryCards from "@/Components/PulseOps/Errors/ErrorSummaryCards";
 import ErrorIssueCard from "@/Components/PulseOps/Errors/ErrorIssueCard";
 import ErrorEmptyState from "@/Components/PulseOps/Errors/ErrorEmptyState";
 import ErrorPagination from "@/Components/PulseOps/Errors/ErrorPagination";
+import { useRealtimeReload } from "@/Hooks/useRealtimeReload";
 import { normalizeIssues, isPaginated, getPaginationMetadata } from "@/Components/PulseOps/Errors/dataAdapter";
 import { ArrowLeft, Search, SlidersHorizontal, ArrowUpDown, X } from "lucide-react";
 
 export default function Index({ auth, project, issues = [] }) {
+    const userId = auth?.user?.id || usePage().props.auth?.user?.id || null;
+    const projectId = project?.id || "";
+
+    useRealtimeReload({
+        userId,
+        channel: projectId ? `project.${projectId}` : null,
+        event: ".errors.updated",
+        only: ["issues"],
+        debounceMs: 1200,
+        maxWaitMs: 5000,
+    });
+
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [sortBy, setSortBy] = useState("last_seen"); // 'last_seen' | 'occurrences' | 'first_seen'

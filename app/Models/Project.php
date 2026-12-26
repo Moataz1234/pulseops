@@ -79,6 +79,30 @@ class Project extends Model
     }
 
     /**
+     * Get the incidents belonging to the project.
+     */
+    public function incidents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Incident::class);
+    }
+
+    /**
+     * Get the notification settings for the project.
+     */
+    public function notificationSetting(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ProjectNotificationSetting::class);
+    }
+
+    /**
+     * Get the notification deliveries for the project.
+     */
+    public function notificationDeliveries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(NotificationDelivery::class);
+    }
+
+    /**
      * Retrieve the model for a bound value (supports both ULID and slug).
      *
      * @param  mixed  $value
