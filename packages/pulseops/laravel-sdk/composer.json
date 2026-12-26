@@ -1,0 +1,53 @@
+{
+    "name": "pulseops/laravel-sdk",
+    "description": "Lightweight, fail-safe Laravel SDK for reporting exceptions to a self-hosted PulseOps server.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "pulseops",
+        "error-tracking",
+        "monitoring",
+        "exceptions",
+        "sdk"
+    ],
+    "require": {
+        "php": "^8.2",
+        "guzzlehttp/guzzle": "^7.5",
+        "illuminate/contracts": "^10.0|^11.0|^12.0",
+        "illuminate/http": "^10.0|^11.0|^12.0",
+        "illuminate/support": "^10.0|^11.0|^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^8.0|^9.0|^10.0",
+        "phpunit/phpunit": "^10.5|^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "PulseOps\\LaravelSdk\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PulseOps\\LaravelSdk\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "PulseOps\\LaravelSdk\\PulseOpsServiceProvider"
+            ],
+            "aliases": {
+                "PulseOps": "PulseOps\\LaravelSdk\\Facades\\PulseOps"
+            }
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
